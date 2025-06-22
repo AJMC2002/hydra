@@ -1,0 +1,45 @@
+real W, H, dFrame, nBranch, dBranch, dSprinkler, offBranch, offSprinkler, sepBranch, sepSprinkler;
+W = 8.8;
+H = 10;
+dFrame = 2.5 * 0.0254;
+nBranch = 4;
+dBranch = 1 * 0.0254;
+dSprinkler = 0.25 * 0.0254;
+offBranch = 1.25;
+offSprinkler = 2.08;
+sepBranch = 2.5;
+sepSprinkler = 2.08;
+
+int INPUT, SPRINKLER, FRAME, PIPE;
+INPUT = 0;
+SPRINKLER = 1;
+FRAME = 2;
+PIPE = 3;
+
+// Frame
+border F01(t=0, 1){ x=W*t; y=0; label=FRAME; }
+border F02(t=0, 1){ x=W; y=H*t; label=FRAME; }
+border F03(t=0, 1){ x=W*(1-t); y=H; label=FRAME; }
+border F04(t=0, 1){ x=0; y=H*(1-t); label=FRAME; }
+
+// Offset
+border O0101(t=0, 1){ x=dFrame+(W-2*dFrame)*t; y=dFrame; label=FRAME; }
+border O0102(t=0, 1){ x=W-dFrame; y=dFrame+(offBranch-dFrame-dBranch/2)*t; label=FRAME; }
+border O0103(t=0, 1){ x=dFrame+(W-2*dFrame)*(1-t); y=dFrame+(offBranch-dFrame-dBranch/2); label=PIPE; }
+border O0104(t=0, 1){ x=dFrame; y=dFrame+(offBranch-dFrame-dBranch/2)*(1-t); label=FRAME; }
+
+border O0201(t=0, 1){ x=dFrame+(W-2*dFrame)*t; y=H-offBranch+dBranch/2; label=FRAME; }
+border O0202(t=0, 1){ x=W-dFrame; y=H-offBranch+dBranch/2+(offBranch-dFrame-dBranch/2)*t; label=FRAME; }
+border O0203(t=0, 1){ x=dFrame+(W-2*dFrame)*(1-t); y=H-offBranch+dBranch/2+(offBranch-dFrame-dBranch/2); label=PIPE; }
+border O0204(t=0, 1){ x=dFrame; y=H-offBranch+dBranch/2+(offBranch-dFrame-dBranch/2)*(1-t); label=FRAME; }
+
+// Pipes
+border P0101, P0102, P0103, P0104;
+
+int n = 3;
+
+//plot(F01(n) + F02(n) + F03(n) + F04(n), wait=true);
+
+mesh Th = buildmesh(F01(n) + F02(n) + F03(n) + F04(n) + O0101(-n) + O0102(-n) + O0103(-n) + O0104(-n) + O0201(-n) + O0202(-n) + O0203(-n) + O0204(-n));
+
+plot(Th, wait=true);

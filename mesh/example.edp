@@ -1,0 +1,73 @@
+real nu = 1.004e-6;     // m²/s
+real rho = 998.2;       // kg/m³
+real DInput = 2.5 * 0.0254;
+real QInput = 480.0 * 6.309e-5;  // m³/s
+real AInput = pi * (DInput / 2)^2;
+real uInput = QInput / AInput;  // m/s
+
+// Mesh and labels
+mesh Th = readmesh("system.msh");
+int INPUT = 1, OUTPUT = 2, FRAME = 3, PIPE = 4;
+
+// FE spaces
+fespace Vh(Th, P2);
+fespace Ph(Th, P1);
+Vh u1, u2, u1Old, u2Old, v1, v2;
+Ph p, q;
+
+// Time stepping
+real dt = 1.0;            // seconds per time step
+real totalTime = 10*60;   // 10 minutes
+int nSteps = totalTime/dt;
+int plotEvery = 60;       // Save plots every 10 seconds
+int plotStep = plotEvery / dt; // Save every this many steps
+
+// Initial conditions
+u1 = 0; u2 = 0; p = 0;
+u1Old = u1; u2Old = u2;
+
+// Define bilinear and linear forms for implicit time stepping (θ-method, θ=1: backward Euler)
+real theta = 1.0;
+
+// Variational form (simplified incompressible Navier-Stokes without convection)
+problem NS([u1, u2, p], [v1, v2, q])
+  = int2d(Th)(
+        rho/dt * (u1*v1 + u2*v2)
+      + nu*(dx(u1)*dx(v1) + dy(u1)*dy(v1) + dx(u2)*dx(v2) + dy(u2)*dy(v2))
+      - p*(dx(v1) + dy(v2)) - q*(dx(u1) + dy(u2))
+  )
+  + int2d(Th)(rho/dt * (u1Old*v1 + u2Old*v2))
+  + on(INPUT, u1=0, u2=-uInput)
+  + on(FRAME, u1=0, u2=0)
+  + on(PIPE, u1=0, u2=0)
+  + on(OUTPUT, p=0);
+
+// Time loop
+for (int step = 0; step <= nSteps; ++step) {
+    real time = step * dt;
+    NS; // solve
+
+    // Compute speed magnitude
+    Vh speedMag = sqrt(u1^2 + u2^2);
+
+    // Save plots every plotStep
+    if (step % plotStep == 0) {
+        string tStr = "_t" + step;
+
+        // Pressure
+        plot(p, wait=false, value=true, fill=true, cmm="Pressure t=" + time, 
+             ps="plots/pressure" + tStr + ".eps");
+
+        // Velocity vector field
+        plot([u1, u2], wait=false, cmm="Velocity Field t=" + time, 
+             ps="plots/velocity_vec" + tStr + ".eps");
+
+        // Speed magnitude
+        plot(speedMag, wait=false, fill=true, value=true, cmm="Speed Magnitude t=" + time,
+             ps="plots/speed_mag" + tStr + ".eps");
+    }
+
+    // Update for next step
+    u1Old = u1;
+    u2Old = u2;
+}

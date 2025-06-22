@@ -1,0 +1,113 @@
+// Parameters
+real nu = 1.004e-6;          // Kinematic viscosity of water at 20°C (m²/s)
+real rho = 998.2;            // Density of water (kg/m³)
+real heightLoss = 9.65;      // Height difference (m)
+real totalTime = 15*60;      // 15 minutes in seconds
+
+// Pipe dimensions and flow rates
+real DInput = 2.5*0.0254;   // Input diameter (2.5" → m)
+real DOutput = 0.010;       // Output diameter (m)
+real DFrame = 2.5*0.0254;   // Frame diameter (m)
+real DPipe = 1.0*0.0254;    // Pipe diameter (m)
+
+real QInput = 480.0;        // Input flow (GPM)
+QInput = QInput * 6.309e-5; // Convert GPM → m³/s
+
+// Minimum sprinkler requirements
+real pMin = 12.0 * 6894.76; // 12 psi → Pa
+real QMin = 19.5 * 6.309e-5; // 19.5 GPM → m³/s
+
+// Labels
+int INPUT = 1;    // Inlet
+int OUTPUT = 2;   // Sprinklers
+int FRAME = 3;    // Main pipes (2.5")
+int PIPE = 4;     // Branch pipes (1")
+
+// Load mesh
+mesh Th = readmesh("system.msh");
+
+// Calculate mesh-dependent time step
+real hmin = Th.hmin;
+cout << "Mesh hmin: " << hmin << endl;
+real UInlet = QInput / (pi*(DInput/2)^2);
+real dt = 0.1 * hmin / max(UInlet, 0.1); // CFL condition
+dt = min(dt, 0.01); // Cap dt
+int nbSteps = ceil(totalTime/dt);
+cout << "Adjusted dt: " << dt << ", nbSteps: " << nbSteps << endl;
+
+// Finite element spaces
+fespace Uh(Th, P2);     // P2 for velocity
+Uh u1, u2;
+Uh u1old, u2old;
+Uh v1, v2;
+
+fespace Ph(Th, P1);     // P1 for pressure
+Ph p, q;
+
+// Darcy-Weisbach friction factors
+real fFrame = 0.02;    // Rough estimate for 2.5" steel pipe
+real fPipe = 0.022;    // Rough estimate for 1" steel pipe
+
+// Initial conditions
+u1old = 0;
+u2old = 0;
+p = 0;
+
+// Nonlinear iteration parameters
+int iterMax = 10;      // Max Newton iterations per time step
+real eps = 1e-5;       // Convergence tolerance
+real updateNorm;
+
+// Inside time loop...
+for (int step = 0; step < nbSteps; ++step) {
+    real t = step*dt;
+    cout << "Time = " << t << "s" << endl;
+
+    // Reset old velocity for nonlinear iteration
+    Uh uLocal1 = u1old;
+    Uh uLocal2 = u2old;
+
+    for (int iter = 0; iter < iterMax; ++iter) {
+        // Compute velocity magnitude for friction
+        Uh uLocalMag = sqrt(uLocal1*uLocal1 + uLocal2*uLocal2 + 1e-10);
+
+        // Solve linearized system around uLocal
+        solve NS([u1, u2, p], [v1, v2, q], solver=UMFPACK) = 
+            int2d(Th)(
+                (u1*v1 + u2*v2)/dt
+                + nu*(dx(u1)*dx(v1) + dy(u1)*dy(v1) + dx(u2)*dx(v2) + dy(u2)*dy(v2))
+                - p*(dx(v1) + dy(v2))
+                - q*(dx(u1) + dy(u2))
+                + 1e-8*p*q
+            )
+            + int2d(Th)(
+                (Uconv1*v1 + Uconv2*v2)/dt
+            )
+            // Friction terms (LINEARIZED with uLocalMag)
+            + int2d(Th, FRAME)(fFrame/(2*DFrame) * uLocalMag * (u1*v1 + u2*v2))
+            + int2d(Th, PIPE)(fPipe/(2*DPipe) * uLocalMag * (u1*v1 + u2*v2))
+            // Boundary conditions
+            + on(INPUT, u1=0, u2=-UInlet)
+            + on(FRAME, PIPE, u1=0, u2=0)
+            + on(OUTPUT, p=0);
+
+        // Compute update norm
+        updateNorm = sqrt(int2d(Th)((u1 - uLocal1)^2 + (u2 - uLocal2)^2));
+        cout << "  Nonlinear iteration " << iter << ", update norm = " << updateNorm << endl;
+
+        // Update local solution
+        uLocal1 = u1;
+        uLocal2 = u2;
+
+        if (updateNorm < eps) break;
+    }
+
+    // Update old velocities for next time step
+    u1old = uLocal1;
+    u2old = uLocal2;
+}
+
+// Final output
+plot([u1,u2], cmm="Final Velocity", value=true, wait=true);
+Ph pPsi = p/6894.76;
+plot(pPsi, fill=true, value=true, cmm="Pressure (psi)", wait=true);

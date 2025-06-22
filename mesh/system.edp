@@ -1,0 +1,93 @@
+real W, H, dFrame, nBranch, dBranch, dSprinkler, offBranch, offSprinkler, sepBranch, sepSprinkler, dOutput;
+W = 8.8193;
+H = 10;
+dFrame = 2.5 * 0.0254;
+nBranch = 4;
+dBranch = 1 * 0.0254;
+dSprinkler = 0.25 * 0.0254;
+offBranch = 1.25;
+offSprinkler = 2.00;
+sepBranch = 2.5;
+sepSprinkler = 2.4102;
+
+dOutput = 0.010;
+
+int INPUT, OUTPUT, FRAME, PIPE;
+INPUT = 0;
+OUTPUT = 1;
+FRAME = 2;
+PIPE = 3;
+
+// Frame
+border Frame01(t=0, 1){ x=(0) + (W)*t; y=(0); label=FRAME; }
+// Frame02 is below
+border Frame03(t=0, 1){ x=(0) + (W)*(1-t); y=(0) + (H); label=FRAME; }
+border Frame04(t=0, 1){ x=(0); y=(0) + (H)*(1-t); label=FRAME; }
+
+// Offset
+border Down01(t=0, 1){ x=(dFrame) + (W-2*dFrame)*t; y=(dFrame); label=FRAME; }
+border Down02(t=0, 1){ x=(dFrame) + (W-2*dFrame); y=(dFrame) + (offBranch-dFrame-dBranch/2)*t; label=FRAME; }
+border Down03(t=0, 1){ x=(dFrame) + (W-2*dFrame)*(1-t); y=(dFrame) + (offBranch-dFrame-dBranch/2); label=PIPE; }
+border Down04(t=0, 1){ x=(dFrame); y=(dFrame) + (offBranch-dFrame-dBranch/2)*(1-t); label=FRAME; }
+
+border Up01(t=0, 1){ x=(dFrame) + (W-2*dFrame)*t; y=(H-offBranch+dBranch/2); label=PIPE; }
+border Up02(t=0, 1){ x=(dFrame) + (W-2*dFrame); y=(H-offBranch+dBranch/2) + (offBranch-dFrame-dBranch/2)*t; label=FRAME; }
+border Up03(t=0, 1){ x=(dFrame) + (W-2*dFrame)*(1-t); y=(H-offBranch+dBranch/2) + (offBranch-dFrame-dBranch/2); label=FRAME; }
+border Up04(t=0, 1){ x=(dFrame); y=(H-offBranch+dBranch/2) + (offBranch-dFrame-dBranch/2)*(1-t); label=FRAME; }
+
+// Pipes
+border Pipe101(t=0, 1){ x=(dFrame) + (W-2*dFrame)*t; y=(offBranch+0*sepBranch+dBranch/2); label=PIPE; }
+border Pipe102(t=0, 1){ x=(dFrame) + (W-2*dFrame); y=(offBranch+0*sepBranch+dBranch/2) + (sepBranch-dBranch)*t; label=FRAME; }
+border Pipe103(t=0, 1){ x=(dFrame) + (W-2*dFrame)*(1-t); y=(offBranch+0*sepBranch+dBranch/2) + (sepBranch-dBranch); label=PIPE; }
+border Pipe104(t=0, 1){ x=(dFrame); y=(offBranch+0*sepBranch+dBranch/2) + (sepBranch-dBranch)*(1-t); label=FRAME; }
+
+border Pipe201(t=0, 1){ x=(dFrame) + (W-2*dFrame)*t; y=(offBranch+1*sepBranch+dBranch/2); label=PIPE; }
+border Pipe202(t=0, 1){ x=(dFrame) + (W-2*dFrame); y=(offBranch+1*sepBranch+dBranch/2) + (sepBranch-dBranch)*t; label=FRAME; }
+border Pipe203(t=0, 1){ x=(dFrame) + (W-2*dFrame)*(1-t); y=(offBranch+1*sepBranch+dBranch/2) + (sepBranch-dBranch); label=PIPE; }
+border Pipe204(t=0, 1){ x=(dFrame); y=(offBranch+1*sepBranch+dBranch/2) + (sepBranch-dBranch)*(1-t); label=FRAME; }
+
+border Pipe301(t=0, 1){ x=(dFrame) + (W-2*dFrame)*t; y=(offBranch+2*sepBranch+dBranch/2); label=PIPE; }
+border Pipe302(t=0, 1){ x=(dFrame) + (W-2*dFrame); y=(offBranch+2*sepBranch+dBranch/2) + (sepBranch-dBranch)*t; label=FRAME; }
+border Pipe303(t=0, 1){ x=(dFrame) + (W-2*dFrame)*(1-t); y=(offBranch+2*sepBranch+dBranch/2) + (sepBranch-dBranch); label=PIPE; }
+border Pipe304(t=0, 1){ x=(dFrame); y=(offBranch+2*sepBranch+dBranch/2) + (sepBranch-dBranch)*(1-t); label=FRAME; }
+
+// Sprinklers
+border Sprinkler11(t=0, 2*pi){ x=(offSprinkler + (1-1)*sepSprinkler) + (dOutput/2)*cos(t); y=(offBranch + (1-1)*sepBranch) + (dOutput/2)*sin(t); label=OUTPUT; }
+border Sprinkler12(t=0, 2*pi){ x=(offSprinkler + (2-1)*sepSprinkler) + (dOutput/2)*cos(t); y=(offBranch + (1-1)*sepBranch) + (dOutput/2)*sin(t); label=OUTPUT; }
+border Sprinkler13(t=0, 2*pi){ x=(offSprinkler + (3-1)*sepSprinkler) + (dOutput/2)*cos(t); y=(offBranch + (1-1)*sepBranch) + (dOutput/2)*sin(t); label=OUTPUT; }
+border Sprinkler21(t=0, 2*pi){ x=(offSprinkler + (1-1)*sepSprinkler) + (dOutput/2)*cos(t); y=(offBranch + (2-1)*sepBranch) + (dOutput/2)*sin(t); label=OUTPUT; }
+border Sprinkler22(t=0, 2*pi){ x=(offSprinkler + (2-1)*sepSprinkler) + (dOutput/2)*cos(t); y=(offBranch + (2-1)*sepBranch) + (dOutput/2)*sin(t); label=OUTPUT; }
+border Sprinkler23(t=0, 2*pi){ x=(offSprinkler + (3-1)*sepSprinkler) + (dOutput/2)*cos(t); y=(offBranch + (2-1)*sepBranch) + (dOutput/2)*sin(t); label=OUTPUT; }
+border Sprinkler31(t=0, 2*pi){ x=(offSprinkler + (1-1)*sepSprinkler) + (dOutput/2)*cos(t); y=(offBranch + (3-1)*sepBranch) + (dOutput/2)*sin(t); label=OUTPUT; }
+border Sprinkler32(t=0, 2*pi){ x=(offSprinkler + (2-1)*sepSprinkler) + (dOutput/2)*cos(t); y=(offBranch + (3-1)*sepBranch) + (dOutput/2)*sin(t); label=OUTPUT; }
+border Sprinkler33(t=0, 2*pi){ x=(offSprinkler + (3-1)*sepSprinkler) + (dOutput/2)*cos(t); y=(offBranch + (3-1)*sepBranch) + (dOutput/2)*sin(t); label=OUTPUT; }
+border Sprinkler41(t=0, 2*pi){ x=(offSprinkler + (1-1)*sepSprinkler) + (dOutput/2)*cos(t); y=(offBranch + (4-1)*sepBranch) + (dOutput/2)*sin(t); label=OUTPUT; }
+border Sprinkler42(t=0, 2*pi){ x=(offSprinkler + (2-1)*sepSprinkler) + (dOutput/2)*cos(t); y=(offBranch + (4-1)*sepBranch) + (dOutput/2)*sin(t); label=OUTPUT; }
+border Sprinkler43(t=0, 2*pi){ x=(offSprinkler + (3-1)*sepSprinkler) + (dOutput/2)*cos(t); y=(offBranch + (4-1)*sepBranch) + (dOutput/2)*sin(t); label=OUTPUT; }
+
+
+// Inlet
+real inletHeight = offBranch + sepBranch/2;
+real inletExtension = 6.2793;
+real inletVertical = 0.2213;
+
+// Fix continuity
+border Frame02A(t=0, 1){ x=(0) + (W); y=(0) + (inletHeight - dFrame/2)*t; label=FRAME; }
+border Frame02B(t=0, 1){ x=(0) + (W); y=(inletHeight + dFrame/2) + (H - (inletHeight + dFrame/2))*t; label=FRAME; }
+
+// Horizontal Part
+border InletH01(t=0, 1) { x=W + t*(inletExtension + dFrame/2); y=inletHeight - dFrame/2; label=FRAME; }
+border InletH02(t=0, 1) { x=W + (1-t)*(inletExtension - dFrame/2); y=inletHeight + dFrame/2; label=FRAME; }
+
+// Vertical Part
+border InletV01(t=0, 1) { x=W + inletExtension - dFrame/2; y=inletHeight + dFrame/2 + (1-t)*(inletVertical-dFrame/2); label=FRAME; }
+border InletV02(t=0, 1) { x=W + inletExtension + dFrame/2; y=inletHeight - dFrame/2 + t*(inletVertical+dFrame/2); label=FRAME; }
+border InletV03(t=0, 1) { x=W + inletExtension - dFrame/2 + dFrame*(1-t); y=inletHeight + inletVertical; label=INPUT; }
+
+int n = 6;
+
+mesh Th = buildmesh(InletH01(n) + InletH02(n) + InletV01(n) + InletV02(n) + InletV03(n) + Frame01(n) + Frame02A(n) + Frame02B(n) + Frame03(n) + Frame04(n) + Down01(-n) + Down02(-n) + Down03(-n) + Down04(-n) + Up01(-n) + Up02(-n) + Up03(-n) + Up04(-n) + Pipe101(-n) + Pipe102(-n) + Pipe103(-n) + Pipe104(-n) + Pipe201(-n) + Pipe202(-n) + Pipe203(-n) + Pipe204(-n) + Pipe301(-n) + Pipe302(-n) + Pipe303(-n) + Pipe304(-n) + Sprinkler11(-n) + Sprinkler12(-n) + Sprinkler13(-n) + Sprinkler21(-n) + Sprinkler22(-n) + Sprinkler23(-n) + Sprinkler31(-n) + Sprinkler32(-n) + Sprinkler33(-n) + Sprinkler41(-n) + Sprinkler42(-n) + Sprinkler43(-n));
+
+plot(Th, svg="mesh.svg");
+
+savemesh(Th, "system.msh");
